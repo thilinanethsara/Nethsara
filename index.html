@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Time Capsule AR Sri Lanka</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+            color: #1e293b;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            position: relative;
+        }
+        .container {
+            background-color: #ffffff;
+            border-radius: 2rem;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+            max-width: 90vw;
+            width: 100%;
+            max-height: 90vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .header {
+            background-color: #3b82f6;
+            color: #e2e8f0;
+            padding: 2rem;
+            border-top-left-radius: 2rem;
+            border-top-right-radius: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+        .content {
+            padding: 2rem;
+            overflow-y: auto;
+            flex-grow: 1;
+            position: relative;
+            z-index: 5;
+        }
+        .footer {
+            padding: 1.5rem 2rem;
+            background-color: #e2e8f0;
+            border-bottom-left-radius: 2rem;
+            border-bottom-right-radius: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+        .hidden {
+            display: none;
+        }
+        .ar-view {
+            position: relative;
+            z-index: 5;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            text-align: center;
+            color: white;
+            padding: 2rem;
+        }
+        .ar-view::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            z-index: -1;
+        }
+        .map-view {
+            height: 400px;
+            background-color: #cbd5e1;
+            border-radius: 1rem;
+            margin-top: 1rem;
+            position: relative;
+        }
+        .map-pin {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background-color: #ef4444;
+            border-radius: 50%;
+            border: 3px solid white;
+            transform: translate(-50%, -100%);
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            transition: transform 0.2s ease-in-out;
+        }
+        .map-pin:hover {
+            transform: translate(-50%, -100%) scale(1.2);
+        }
+
+        .video-background {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: -1;
+            transition: opacity 0.5s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 p-8">
+
+    <video id="bg-video" class="video-background" loop autoplay muted>
+        <source src="https://cdn.glitch.me/39e944b2-28e6-42d7-b8d2-45a894a73e1c%2FLk02Nf7h.mp4" type="video/mp4">
+    </video>
+
+    <div id="app-container" class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1 class="text-2xl font-bold">Time Capsule AR</h1>
+            <button id="nav-create" class="bg-blue-600 text-white font-semibold py-2 px-4 rounded-full hover:bg-blue-700 transition-colors">
+                Create
+            </button>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="content">
+            <!-- Home View -->
+            <div id="home-view">
+                <h2 class="text-4xl font-extrabold text-center mb-6">Preserving Stories for the Future</h2>
+                <p class="text-gray-600 text-center mb-8">
+                    Welcome to Time Capsule AR Sri Lanka. Leave a digital memory at a physical location to be discovered by future generations.
+                </p>
+
+                <div class="bg-blue-50 p-6 rounded-2xl shadow-inner mb-6">
+                    <h3 class="text-xl font-bold mb-2">My Time Capsules</h3>
+                    <div id="my-capsules" class="flex flex-col space-y-4">
+                        <!-- Capsules will be rendered here by JS -->
+                        <p id="no-capsules-message" class="text-gray-500 text-center">
+                            You haven't created any time capsules yet. Start preserving a memory!
+                        </p>
+                    </div>
+                </div>
+
+                <div class="bg-green-50 p-6 rounded-2xl shadow-inner">
+                    <h3 class="text-xl font-bold mb-2">Available to View (Simulated)</h3>
+                    <p class="text-gray-600 mb-4">
+                        Visit these locations to view unlocked time capsules in AR.
+                    </p>
+                    <div class="map-view relative" id="map-view">
+                        <!-- A simulated map with pins -->
+                        <img src="https://placehold.co/800x400/81909a/ffffff?text=Simulated+Map+of+Sri+Lanka" alt="Simulated map of Sri Lanka" class="w-full h-full object-cover rounded-xl"/>
+                        <div class="map-pin" style="top: 50%; left: 30%;"></div>
+                        <div class="map-pin" style="top: 70%; left: 60%;"></div>
+                        <div class="map-pin" style="top: 40%; left: 80%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Create Capsule View -->
+            <div id="create-view" class="hidden">
+                <h2 class="text-3xl font-extrabold text-center mb-6">Create New Time Capsule</h2>
+                
+                <form id="create-form" class="space-y-6">
+                    <div>
+                        <label for="media-type" class="block text-sm font-medium text-gray-700">Content Type</label>
+                        <select id="media-type" name="media-type" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 bg-gray-50 focus:border-blue-500 focus:ring-blue-500">
+                            <option value="text">Text Message</option>
+                            <option value="image">Image</option>
+                            <option value="video">Video</option>
+                        </select>
+                    </div>
+
+                    <div id="text-input-container">
+                        <label for="message" class="block text-sm font-medium text-gray-700">Message/Content</label>
+                        <textarea id="message" name="message" rows="4" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 bg-gray-50 focus:border-blue-500 focus:ring-blue-500"></textarea>
+                    </div>
+
+                    <div id="file-input-container" class="hidden">
+                        <label for="file-upload" class="block text-sm font-medium text-gray-700">Upload Media</label>
+                        <input type="file" id="file-upload" name="file-upload" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 bg-gray-50"/>
+                        <p id="file-status" class="mt-2 text-sm text-gray-500"></p>
+                    </div>
+                    
+                    <div>
+                        <label for="location-select" class="block text-sm font-medium text-gray-700">Location (Simulated)</label>
+                        <div class="flex items-center space-x-2">
+                            <select id="location-select" name="location-select" class="flex-grow rounded-md border-gray-300 shadow-sm p-2 bg-gray-50 focus:border-blue-500 focus:ring-blue-500">
+                                <option value="">Select a location</option>
+                                <option value="Sigiriya">Sigiriya</option>
+                                <option value="Galle Fort">Galle Fort</option>
+                                <option value="Adam's Peak">Adam's Peak</option>
+                                <option value="Galle Face">Galle Face</option>
+                            </select>
+                            <button id="add-place-btn" type="button" class="bg-gray-200 text-gray-700 font-semibold p-2 rounded-md hover:bg-gray-300 transition-colors">
+                                Add Place
+                            </button>
+                        </div>
+                        <div id="add-place-container" class="mt-2 hidden">
+                            <input type="text" id="new-location-input" placeholder="Enter new location name" class="w-full rounded-md border-gray-300 shadow-sm p-2 bg-gray-50 focus:border-blue-500 focus:ring-blue-500"/>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="unlock-date" class="block text-sm font-medium text-gray-700">Unlock Date</label>
+                        <input type="date" id="unlock-date" name="unlock-date" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 bg-gray-50 focus:border-blue-500 focus:ring-blue-500"/>
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-blue-600 text-white font-semibold py-3 px-4 rounded-full hover:bg-blue-700 transition-colors">
+                        Create Time Capsule
+                    </button>
+                </form>
+            </div>
+
+            <!-- AR View (Simulated) -->
+            <div id="ar-view" class="hidden">
+                <h2 class="text-3xl font-extrabold text-white text-center drop-shadow-lg mb-4">Time Capsule Unlocked!</h2>
+                <div id="ar-content" class="bg-white p-6 rounded-2xl shadow-xl text-gray-800 max-w-sm mx-auto">
+                    <!-- Dynamic AR content will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Message Modal -->
+            <div id="message-modal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-50 flex justify-center items-center z-50">
+                <div class="bg-white p-8 rounded-xl shadow-2xl max-w-sm w-full mx-4 text-center">
+                    <p id="modal-message" class="text-gray-800 text-lg mb-6"></p>
+                    <button id="modal-close-btn" class="bg-blue-600 text-white font-semibold py-2 px-6 rounded-full hover:bg-blue-700 transition-colors">
+                        OK
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <button id="nav-home" class="bg-gray-300 text-gray-700 font-semibold py-2 px-4 rounded-full hover:bg-gray-400 transition-colors">
+                Home
+            </button>
+            <p class="text-sm text-gray-500">
+                Prototype v0.1
+            </p>
+        </div>
+    </div>
+
+    <script type="module">
+        // Import Firebase modules for Firestore and Auth
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithCustomToken, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, collection, query, onSnapshot, getDoc, serverTimestamp, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global variables for Firebase services
+        let app;
+        let db;
+        let auth;
+        let userId = 'anonymous';
+        let capsulesRef;
+        let unsubscribe;
+
+        // Configuration and initialization
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+
+        // UI elements
+        const homeView = document.getElementById('home-view');
+        const createView = document.getElementById('create-view');
+        const arView = document.getElementById('ar-view');
+        const navHomeBtn = document.getElementById('nav-home');
+        const navCreateBtn = document.getElementById('nav-create');
+        const createForm = document.getElementById('create-form');
+        const myCapsulesDiv = document.getElementById('my-capsules');
+        const noCapsulesMessage = document.getElementById('no-capsules-message');
+        const messageModal = document.getElementById('message-modal');
+        const modalMessage = document.getElementById('modal-message');
+        const modalCloseBtn = document.getElementById('modal-close-btn');
+        const mediaTypeSelect = document.getElementById('media-type');
+        const textInputContainer = document.getElementById('text-input-container');
+        const fileInputContainer = document.getElementById('file-input-container');
+        const fileUploadInput = document.getElementById('file-upload');
+        const fileStatusText = document.getElementById('file-status');
+        const messageTextarea = document.getElementById('message');
+        const locationSelect = document.getElementById('location-select');
+        const addPlaceBtn = document.getElementById('add-place-btn');
+        const addPlaceContainer = document.getElementById('add-place-container');
+        const newLocationInput = document.getElementById('new-location-input');
+
+        // State management
+        const state = {
+            view: 'home',
+            capsules: []
+        };
+
+        // Function to show a message modal
+        function showMessage(message) {
+            modalMessage.textContent = message;
+            messageModal.classList.remove('hidden');
+        }
+
+        // Initialize Firebase on window load
+        window.onload = async function() {
+            try {
+                setLogLevel('Debug');
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                
+                auth.onAuthStateChanged(user => {
+                    if (user) {
+                        userId = user.uid;
+                        capsulesRef = collection(db, `artifacts/${appId}/users/${userId}/capsules`);
+                        attachListeners();
+                    } else {
+                        // User is signed out. Handle this case if needed.
+                        console.log("User is signed out.");
+                    }
+                });
+            } catch (error) {
+                console.error("Firebase initialization failed:", error);
+                showMessage("Failed to initialize the application. Please check the console for details.");
+            }
+        };
+
+        function attachListeners() {
+            if (unsubscribe) {
+                unsubscribe();
+            }
+            const q = query(capsulesRef);
+            unsubscribe = onSnapshot(q, (snapshot) => {
+                const capsules = [];
+                const locations = new Set();
+                snapshot.forEach((doc) => {
+                    const data = doc.data();
+                    capsules.push({ id: doc.id, ...data });
+                    if (data.location) {
+                        locations.add(data.location);
+                    }
+                });
+                state.capsules = capsules;
+                renderCapsules();
+                renderLocations(Array.from(locations));
+            }, (error) => {
+                console.error("Error fetching capsules:", error);
+                showMessage("Failed to load your time capsules. Please try again.");
+            });
+        }
+        
+        function renderLocations(locations) {
+            const initialOptions = ["Sigiriya", "Galle Fort", "Adam's Peak", "Galle Face"];
+            const allLocations = Array.from(new Set([...initialOptions, ...locations]));
+
+            locationSelect.innerHTML = `<option value="">Select a location</option>`;
+            allLocations.forEach(location => {
+                const option = document.createElement('option');
+                option.value = location;
+                option.textContent = location;
+                locationSelect.appendChild(option);
+            });
+        }
+
+        // Function to render the UI based on the current view state
+        function renderUI() {
+            homeView.classList.add('hidden');
+            createView.classList.add('hidden');
+            arView.classList.add('hidden');
+            
+            const video = document.getElementById('bg-video');
+            const body = document.body;
+
+            if (state.view === 'home') {
+                homeView.classList.remove('hidden');
+                video.style.opacity = '1';
+                body.style.backgroundColor = '#f0f4f8';
+            } else if (state.view === 'create') {
+                createView.classList.remove('hidden');
+                video.style.opacity = '0';
+                body.style.backgroundColor = '#f0f4f8';
+            } else if (state.view === 'ar') {
+                arView.classList.remove('hidden');
+                arView.style.backgroundImage = 'url("https://placehold.co/1920x1080/4b5563/ffffff?text=AR+View+Background")';
+                video.style.opacity = '0';
+                body.style.backgroundColor = '#4b5563';
+            }
+        }
+
+        // Function to render the user's time capsules
+        function renderCapsules() {
+            if (!myCapsulesDiv) return;
+            myCapsulesDiv.innerHTML = ''; // Clear previous capsules
+            if (state.capsules.length === 0) {
+                noCapsulesMessage.classList.remove('hidden');
+            } else {
+                noCapsulesMessage.classList.add('hidden');
+                state.capsules.forEach(capsule => {
+                    const capsuleElement = document.createElement('div');
+                    capsuleElement.className = 'bg-white p-4 rounded-xl shadow-md flex justify-between items-center';
+                    const unlockDate = capsule.unlockDate ? capsule.unlockDate.toDate() : new Date();
+                    const now = new Date();
+                    const isUnlocked = now >= unlockDate;
+
+                    const contentDisplay = capsule.type === 'text' ? `Text` : `${capsule.type.charAt(0).toUpperCase() + capsule.type.slice(1)}: ${capsule.content}`;
+                    capsuleElement.innerHTML = `
+                        <div>
+                            <p class="font-semibold text-gray-800">${contentDisplay}</p>
+                            <p class="text-sm text-gray-500">Location: ${capsule.location}</p>
+                            <p class="text-sm text-gray-500">Unlocks on: ${unlockDate.toLocaleDateString()}</p>
+                        </div>
+                        <button data-id="${capsule.id}" class="view-capsule-btn bg-blue-500 text-white font-bold py-2 px-4 rounded-full transition-colors ${isUnlocked ? 'bg-blue-500 hover:bg-blue-600' : 'bg-gray-400 cursor-not-allowed'}" ${!isUnlocked ? 'disabled' : ''}>
+                            ${isUnlocked ? 'View AR' : 'Locked'}
+                        </button>
+                    `;
+                    myCapsulesDiv.appendChild(capsuleElement);
+                });
+            }
+        }
+        
+        // Event listeners for navigation
+        navHomeBtn.addEventListener('click', () => {
+            state.view = 'home';
+            renderUI();
+        });
+
+        navCreateBtn.addEventListener('click', () => {
+            state.view = 'create';
+            renderUI();
+        });
+
+        // Toggle input fields based on media type
+        mediaTypeSelect.addEventListener('change', (e) => {
+            const mediaType = e.target.value;
+            if (mediaType === 'text') {
+                textInputContainer.classList.remove('hidden');
+                fileInputContainer.classList.add('hidden');
+            } else {
+                textInputContainer.classList.add('hidden');
+                fileInputContainer.classList.remove('hidden');
+            }
+            fileStatusText.textContent = ''; // Clear status message
+        });
+
+        // Update file status when a file is selected
+        fileUploadInput.addEventListener('change', () => {
+            if (fileUploadInput.files.length > 0) {
+                fileStatusText.textContent = `Selected: ${fileUploadInput.files[0].name}`;
+            } else {
+                fileStatusText.textContent = '';
+            }
+        });
+
+        // Toggle add place input
+        addPlaceBtn.addEventListener('click', () => {
+            addPlaceContainer.classList.toggle('hidden');
+            if (!addPlaceContainer.classList.contains('hidden')) {
+                newLocationInput.focus();
+            }
+        });
+
+
+        // Handle form submission
+        createForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const mediaType = mediaTypeSelect.value;
+            let content = '';
+            let location = '';
+
+            if (mediaType === 'text') {
+                content = messageTextarea.value;
+            } else {
+                if (fileUploadInput.files.length > 0) {
+                    content = fileUploadInput.files[0].name;
+                } else {
+                    showMessage(`Please select a ${mediaType} file.`);
+                    return;
+                }
+            }
+            
+            if (addPlaceContainer.classList.contains('hidden')) {
+                location = locationSelect.value;
+            } else {
+                location = newLocationInput.value;
+            }
+            
+            const unlockDate = document.getElementById('unlock-date').value;
+
+            if (!content || !unlockDate || !location) {
+                showMessage("Please fill out all fields.");
+                return;
+            }
+
+            // Acknowledge the user's submission and show a loading state
+            showMessage("Creating your time capsule...");
+
+            try {
+                // Save the capsule to Firestore
+                await setDoc(doc(capsulesRef), {
+                    type: mediaType,
+                    content: content,
+                    unlockDate: new Date(unlockDate),
+                    timestamp: serverTimestamp(),
+                    location: location
+                });
+
+                // Reset form and navigate back to home
+                createForm.reset();
+                addPlaceContainer.classList.add('hidden');
+                state.view = 'home';
+                renderUI();
+                showMessage("Time capsule created successfully!");
+            } catch (error) {
+                console.error("Error writing document: ", error);
+                showMessage("Failed to create time capsule. Please try again.");
+            }
+        });
+
+        // Event delegation for view buttons on the home screen
+        myCapsulesDiv.addEventListener('click', async (e) => {
+            const btn = e.target.closest('.view-capsule-btn');
+            if (btn && !btn.disabled) {
+                const id = btn.dataset.id;
+                
+                try {
+                    const capsuleDocRef = doc(capsulesRef, id);
+                    const capsuleDoc = await getDoc(capsuleDocRef);
+
+                    if (capsuleDoc.exists()) {
+                        const capsule = capsuleDoc.data();
+                        
+                        // Set the content for the simulated AR view
+                        const arContentDiv = document.getElementById('ar-content');
+                        let contentHtml = '';
+                        if (capsule.type === 'text') {
+                            contentHtml = `<p>${capsule.content}</p>`;
+                        } else if (capsule.type === 'image') {
+                            contentHtml = `<img src="https://placehold.co/300x200/4b5563/ffffff?text=Image+Placeholder" alt="Time capsule image" class="rounded-xl w-full"/>`;
+                        } else if (capsule.type === 'video') {
+                             contentHtml = `<div class="bg-gray-800 rounded-xl p-4 text-white text-center">Video Placeholder</div>`;
+                        }
+
+                        arContentDiv.innerHTML = `
+                            <h3 class="text-2xl font-bold mb-2">Unlocking a Memory...</h3>
+                            <p class="text-gray-600 italic">"The AR view would now overlay this content on your camera feed."</p>
+                            <div class="mt-4 p-4 bg-gray-100 rounded-xl">
+                                <p class="text-base text-gray-800">
+                                    <strong>Content:</strong> ${contentHtml}
+                                </p>
+                                <p class="text-sm text-gray-500 mt-2">
+                                    <strong>From:</strong> ${new Date(capsule.timestamp.toDate()).toLocaleDateString()}
+                                </p>
+                            </div>
+                        `;
+
+                        // Switch to the AR view
+                        state.view = 'ar';
+                        renderUI();
+                    } else {
+                        showMessage("Capsule not found.");
+                    }
+                } catch (error) {
+                    console.error("Error viewing capsule:", error);
+                    showMessage("Failed to view capsule. Please try again.");
+                }
+            }
+        });
+
+        // Close modal event listener
+        modalCloseBtn.addEventListener('click', () => {
+            messageModal.classList.add('hidden');
+        });
+
+        // Initial render
+        renderUI();
+        renderCapsules();
+    </script>
+</body>
+</html>
